@@ -738,8 +738,8 @@ function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add
   function withMap(link) {
     try {
       const u = new URL(link), tp = parseList(u.searchParams.get('p') || '');
-           const m = encMap(tp.length ? centroid(tp) : null, MAX_URL - link.length) || Q.get('m');
-      u.searchParams.delete('m'); if (m) u.searchParams.set('m', m);
+      const m = '';   // المخطط يُحمَّل من الجدول، لا داعي لحمله في الرابط
+     u.searchParams.delete('m'); if (m) u.searchParams.set('m', m);
       return u.toString();
     } catch (e) { return link; }
   }
@@ -880,7 +880,7 @@ const SYNC_URL = 'https://script.google.com/macros/s/AKfycbz_oPA45PpgO6h4IsyXsf0
     merged.sort((a, b) => b.id - a.id);
     store0(merged);
     if (onlyLocal.length) post({ save: onlyLocal.map(pick), del: [] }).catch(() => {});
-    if (!new URLSearchParams(location.search).get('m')) renderSaved();
+    renderSaved();   // اعرض كل القطع من الجدول دائماً، حتى عند فتح رابط قطعة
     if (mode === 'edit' && !pts.length) fitSaved();
   }).catch(() => toast('⚠️ تعذّر الاتصال بجدول القطع — تُعرض القطع المحفوظة على هذا الجهاز فقط'));
 })();
