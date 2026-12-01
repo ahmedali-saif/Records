@@ -510,6 +510,18 @@ function snap(p) {
   }));
   return best ? [best[0], best[1]] : p;
 }
+
+// الوسط الحقيقي للمضلع (مركز المساحة) لوضع الاسم
+function labelPt(P) {
+  const o = P[0]; let A = 0, x = 0, y = 0;
+  for (let i = 0; i < P.length; i++) {
+    const a = [P[i][0] - o[0], P[i][1] - o[1]], b = [P[(i + 1) % P.length][0] - o[0], P[(i + 1) % P.length][1] - o[1]];
+    const f = a[1] * b[0] - b[1] * a[0]; A += f; x += (a[0] + b[0]) * f; y += (a[1] + b[1]) * f;
+  }
+  return A ? [o[0] + x / (3 * A), o[1] + y / (3 * A)] : centroid(P);
+}
+
+ 
 function fitSaved() {
   const all = []; loadSaved().forEach(s => all.push(...plotPts(s)));
   if (all.length) map.fitBounds(L.latLngBounds(all), { padding: [50, 50], maxZoom: 19 });
@@ -520,7 +532,7 @@ function renderSaved() {
   savedLayer.clearLayers();
   list.forEach(s => {
     const P = plotPts(s); if (P.length < 3 || s.id == editingId) return;   // القطعة المفتوحة للتعديل تُرسم بالأصفر
-    const col = s.color || PALETTE[0], c = centroid(P), lp = s.label || c;
+        const col = s.color || PALETTE[0], c = labelPt(P), lp = s.label || c;
         L.polygon(P, { renderer: cvs, color: col, weight: 2, fillColor: col, fillOpacity: .2 })
             .on('click', e => { if (drawing || editingId) return; L.DomEvent.stopPropagation(e); plotMenu(s.id); })
       .addTo(savedLayer);
@@ -533,7 +545,11 @@ function renderSaved() {
       line.setLatLngs([c, e.latlng]);
       if (inside([e.latlng.lat, e.latlng.lng], P)) savedLayer.removeLayer(line); else line.addTo(savedLayer);
     });
-    lm.on('dragend', e => { const g = e.target.getLatLng(); updateSaved(s.id, { label: [+g.lat.toFixed(6), +g.lng.toFixed(6)] }); });
+        lm.on('dragend', e => {
+      const g = e.target.getLatLng();
+      if (map.latLngToContainerPoint(g).distanceTo(map.latLngToContainerPoint(lp)) < 12) { renderSaved(); return; }   // حركة بسيطة غير مقصودة
+      updateSaved(s.id, { label: [+g.lat.toFixed(6), +g.lng.toFixed(6)] });
+    });
     let ct;   // نقرة واحدة = تعديل الاسم، نقر مزدوج = إرجاع الاسم للوسط
     lm.on('click', () => { if (drawing || editingId) return; clearTimeout(ct); ct = setTimeout(() => plotMenu(s.id), 250); });
     lm.on('dblclick', () => { clearTimeout(ct); updateSaved(s.id, { label: null }); renderSaved(); }); });
