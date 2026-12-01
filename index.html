@@ -717,8 +717,7 @@ function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add
   const Q = new URLSearchParams(location.search);
   const origLoad = loadSaved, origStore = storeSaved, origShare = shareLink;
   const r6 = v => (+v).toFixed(7);
-  const NEAR_LINK = 2000, NEAR_VIEW = 300, MAX_URL = 6000;   // أقصى طول للرابط بالحروف
-  // ترميز كل القطع المحفوظة: اسم~لون~نقاط ، والقطع مفصولة بـ !
+  const NEAR_LINK = 2000, NEAR_VIEW = 300, MAX_URL = 1900;   // أقصى طول للرابط بالحروف (آمن لواتساب والخوادم)  // ترميز كل القطع المحفوظة: اسم~لون~نقاط ، والقطع مفصولة بـ !
   function encMap(c, budget) {
     const rows = origLoad().map(s => {
       const P = plotPts(s); if (P.length < 3) return null;
