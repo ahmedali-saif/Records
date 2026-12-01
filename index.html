@@ -712,75 +712,16 @@ let tt;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2600); }
 </script>
  <script>
-/* ===== رابط المخطط كاملاً: يُرفق كل القطع المحفوظة مع رابط القطعة ===== */
+/* ===== عند فتح رابط قطعة: إبرازها والتكبير عليها مع ترك مساحة اللوحة ===== */
 (function () {
-  const Q = new URLSearchParams(location.search);
-  const origLoad = loadSaved, origStore = storeSaved, origShare = shareLink;
-  const r6 = v => (+v).toFixed(7);
-  const NEAR_LINK = 2000, NEAR_VIEW = 300, MAX_URL = 1900;   // أقصى طول للرابط بالحروف (آمن لواتساب والخوادم)  // ترميز كل القطع المحفوظة: اسم~لون~نقاط ، والقطع مفصولة بـ !
-  function encMap(c, budget) {
-    const rows = origLoad().map(s => {
-      const P = plotPts(s); if (P.length < 3) return null;
-      const d = c ? dist(c, centroid(P)) : 0;
-      if (c && d > NEAR_LINK) return null;   // قطعة في منطقة أخرى
-      return { d, t: [String(s.name || '').replace(/[~!]/g, ' '),
-                      String(s.color || PALETTE[0]).replace('#', ''),
-                      P.map(p => (+p[0]).toFixed(6) + ',' + (+p[1]).toFixed(6)).join('_')].join('~') };
-    }).filter(Boolean).sort((a, b) => a.d - b.d);   // الأقرب أولاً
-    const out = []; let len = 0;
-    for (const r of rows) {
-      const l = encodeURIComponent(r.t).length + 3;
-      if (budget && len + l > budget) break;   // توقف عند الوصول للحد
-      out.push(r.t); len += l;
-    }
-    return out.join('!');
-  }
-  function withMap(link) {
-    try {
-      const u = new URL(link), tp = parseList(u.searchParams.get('p') || '');
-      const m = '';   // المخطط يُحمَّل من الجدول، لا داعي لحمله في الرابط
-     u.searchParams.delete('m'); if (m) u.searchParams.set('m', m);
-      return u.toString();
-    } catch (e) { return link; }
-  }
-  function stripMap(link) {
-    try { const u = new URL(link); u.searchParams.delete('m'); return u.toString(); } catch (e) { return link; }
-  }
-
-  // كل رابط يُنشأ أو يُنسخ يحمل المخطط كاملاً (ولا يُخزَّن المخطط داخل القائمة نفسها)
-  try { shareLink = (...a) => withMap(origShare(...a)); } catch (e) {}
-  // الرابط الكامل يُحسب عند النسخ فقط وليس عند كل قراءة للقائمة (سبب البطء)
-  try { const origCopy = copyText; copyText = t => origCopy(withMap(t)); } catch (e) {}
-  try { storeSaved = l => origStore(l.map(s => ({ ...s, link: stripMap(s.link) }))); } catch (e) {}
- 
-  // عند فتح رابط قطعة: ارسم المخطط كاملاً وميّز القطعة المطلوبة
-  const M = Q.get('m');
-  if (!Q.get('p')) return;
-  const target = (typeof pts !== 'undefined' && pts) ? pts : [];
-  const near = (a, b) => Math.abs(a[0] - b[0]) < 2e-6 && Math.abs(a[1] - b[1]) < 2e-6;
-  const all = target.slice();
-  if (M) savedLayer.clearLayers();
-  (M || '').split('!').forEach(row => {
-    const [name, col, pp] = row.split('~'); if (!pp) return;
-    const P = pp.split('_').map(x => x.split(',').map(Number)).filter(p => p.length === 2 && !isNaN(p[0]) && !isNaN(p[1]));
-    if (P.length < 3) return;
-    if (!target.length || dist(centroid(target), centroid(P)) <= NEAR_VIEW) all.push(...P);
-    if (target.length && P.every(v => target.some(t => near(v, t)))) return;   // هي نفس القطعة المطلوبة
-    const c = /^[0-9a-f]{6}$/i.test(col) ? '#' + col : PALETTE[0];
-        L.polygon(P, { renderer: cvs, color: c, weight: 2, fillColor: c, fillOpacity: .2, interactive: false }).addTo(savedLayer);
-    L.marker(centroid(P), { interactive: false,
-      icon: L.divIcon({ className: 'elen', iconSize: [0, 0], html: `<span class="pl" style="border:2px solid ${c}">${esc(name)}</span>` }) }).addTo(savedLayer);
-  });
-  if (typeof poly !== 'undefined' && poly && poly.setStyle) { poly.setStyle({ weight: 4 }); poly.bringToFront(); }
-  // التكبير مع ترك مساحة اللوحة حتى لا تغطي المخطط
+  if (!new URLSearchParams(location.search).get('p') || !pts.length) return;
+  if (poly && poly.setStyle) { poly.setStyle({ weight: 4 }); poly.bringToFront(); }
   setTimeout(() => {
-    if (!all.length) return;
     map.invalidateSize();
     const pn = document.getElementById('panel'), mob = innerWidth <= 640;
-    const ph = pn ? pn.offsetHeight : 0, pw = pn ? pn.offsetWidth : 0;
-    map.fitBounds(L.latLngBounds(all), {
+    map.fitBounds(L.latLngBounds(pts), {
       paddingTopLeft: [30, 30],
-      paddingBottomRight: mob ? [30, ph + 20] : [pw + 40, 30],
+      paddingBottomRight: mob ? [30, pn.offsetHeight + 20] : [pn.offsetWidth + 40, 30],
       maxZoom: 19
     });
   }, 300);
