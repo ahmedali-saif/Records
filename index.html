@@ -50,8 +50,8 @@
   #toast{position:fixed;z-index:2000;left:50%;top:16px;transform:translateX(-50%);background:#1d2a24;color:#fff;
     padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none}
   #toast.show{opacity:1}
-  .elen span.pl{background:rgba(0,0,0,.7);font-size:12px;font-weight:700;direction:rtl;cursor:move;padding:2px 8px}
-   #map.nolbl .elen span.pl{display:none}
+  .elen span.pl{background:rgba(0,0,0,.7);font-size:var(--lbl,12px);font-weight:700;direction:rtl;cursor:move;padding:.15em .6em}
+ #map.nolbl .elen span.pl{display:none}
    #pmenu{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px}
   #pmenu.show{display:flex}
   #pmenu .card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.3);width:100%;max-width:330px;padding:18px 16px;text-align:center}
@@ -496,8 +496,13 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 const savedLayer = L.layerGroup().addTo(map);
 const cvs = L.canvas({ padding: 0.5 });   // رسم القطع المحفوظة على Canvas (أسرع بكثير)
-const lblZoom = () => map.getContainer().classList.toggle('nolbl', map.getZoom() < 14);
-map.on('zoomend', lblZoom); lblZoom();
+// حجم الاسم يتبع التكبير: يكبر مع القطعة ويصغر معها
+const lblZoom = () => {
+  const z = map.getZoom(), c = map.getContainer();
+  c.classList.toggle('nolbl', z < 14);
+  c.style.setProperty('--lbl', Math.max(7, Math.min(24, 12 * Math.pow(1.5, z - 17))) + 'px');
+};
+map.on('zoom', lblZoom); lblZoom();
  function plotPts(s) {
   if (s.pts) return s.pts;
   try { return parseList(new URL(s.link).searchParams.get('p') || ''); } catch (e) { return []; }
