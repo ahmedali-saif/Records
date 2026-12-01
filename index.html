@@ -652,11 +652,23 @@ function plotLink(s) {
   return BASE + sep + 'p=' + encodeURIComponent(P.map(p => (+p[0]).toFixed(7) + ',' + (+p[1]).toFixed(7)).join('|')) +
     '&n=' + encodeURIComponent(s.name || '');
 }
+
+// إظهار القطعة في أعلى قائمة القطع المحفوظة وتمييزها
+function showInList(id) {
+  const box = $('savedList'), a = box.querySelector(`[data-go="${id}"]`), el = a && a.closest('.sitem');
+  if (!el) return;
+  box.querySelectorAll('.sitem').forEach(x => x.style.outline = '');
+  box.prepend(el); el.style.display = ''; el.style.outline = '2px solid #1b7a4b';
+  $('panel').classList.remove('min'); $('toggle').textContent = '▾';
+  $('savedBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+ 
  /* ===== نافذة: هل تريد التعديل على القطعة؟ ===== */
 let pmId = null;
 function plotMenu(id) {
   const s = loadSaved().find(x => x.id == id); if (!s) return;
-  pmId = s.id;
+   pmId = s.id; showInList(s.id);
   $('pmTitle').textContent = s.name;
   $('pmInfo').textContent = 'المساحة ' + fmt(s.area) + ' م²' + (s.date ? ' · ' + s.date : '');
   $('pmInput').value = s.name;
